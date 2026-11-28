@@ -716,3 +716,9 @@ async def call_signaling(websocket: WebSocket, room_id: str):
 # Integração FazeSwap: a chave da API permanece exclusivamente no backend.
 from fazeswap import create_fazeswap_router
 app.include_router(create_fazeswap_router(current_user, require_approved))
+
+
+# NVIDIA Maxine Eye Contact (NVCF): processamento MP4 de direção do olhar.
+# Esta rota é complementar e não substitui o mecanismo de troca de identidade facial.
+from nvidia_maxine import create_nvidia_router
+app.include_router(create_nvidia_router(current_user, require_approved))
