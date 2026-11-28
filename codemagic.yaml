@@ -1,0 +1,37 @@
+workflows:
+  ios-simulator:
+    name: FaceMagic AI - iOS Simulator
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+      vars:
+        PROJECT: "ios/FaceMagicAI/FaceMagicAI.xcodeproj"
+        SCHEME: "FaceMagicAI"
+    scripts:
+      - name: Check Xcode project and scheme
+        script: |
+          xcodebuild -version
+          xcodebuild -list -project "$PROJECT"
+      - name: Resolve Swift package dependencies
+        script: |
+          xcodebuild -resolvePackageDependencies \
+            -project "$PROJECT" \
+            -scheme "$SCHEME"
+      - name: Build FaceMagic AI for iOS Simulator
+        script: |
+          if [ -z "${AMIGO_API_KEY:-}" ]; then
+            echo "WARNING: AMIGO_API_KEY is not configured in Codemagic. The app can compile, but Amigo SDK initialization will need this secret at runtime."
+          fi
+          xcodebuild \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$CM_BUILD_DIR/build" \
+            CODE_SIGNING_ALLOWED=NO \
+            AMIGO_API_KEY="${AMIGO_API_KEY:-}" \
+            build
+    artifacts:
+      - build/Build/Products/Debug-iphonesimulator/*.app
+      - build/Logs/Build/*.xcresult
