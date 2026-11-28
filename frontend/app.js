@@ -33,53 +33,10 @@ function updateButton() {
 sourceInput.addEventListener("change", () => showPreview(sourceInput, sourcePreview));
 targetInput.addEventListener("change", () => showPreview(targetInput, targetPreview));
 consent.addEventListener("change", updateButton);
-createButton.addEventListener("click", async () => {
-  if (!sourceInput.files?.[0] || !targetInput.files?.[0] || !consent.checked) return;
-  if (!API_BASE_URL) {
-    notice.textContent = "Suas imagens foram selecionadas.";
-    return;
-  }
-  const sessionToken = sessionStorage.getItem("facemagic_session_token") || "";
-  if (!sessionToken) {
-    notice.textContent = "Entre ou crie uma conta e aguarde a aprovação antes de validar as imagens.";
-    return;
-  }
-  const body = new FormData();
-  body.append("source_image", sourceInput.files[0]);
-  body.append("target_image", targetInput.files[0]);
-  createButton.disabled = true;
-  notice.textContent = "Enviando imagens para processamento…";
-  try {
-    const response = await fetch(API_BASE_URL.replace(/\/$/, "") + "/api/engine/image", { method: "POST", body, headers: {"Authorization":"Bearer " + sessionToken} });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.detail || "Não foi possível iniciar a troca facial.");
-    if (!data.job_id) throw new Error("O mecanismo não retornou o identificador do processamento.");
-    notice.textContent = "Processando sua transformação…";
-    let result = null;
-    for (let attempt = 0; attempt < 120; attempt++) {
-      await new Promise(resolve => setTimeout(resolve, 2500));
-      const statusEndpoint = API_BASE_URL.replace(/\/$/, "") + "/api/engine/jobs/" + encodeURIComponent(data.job_id) + (data.status_url ? "?status_url=" + encodeURIComponent(data.status_url) : "");
-      const statusResponse = await fetch(statusEndpoint, { headers: {"Authorization":"Bearer " + sessionToken} });
-      const statusData = await statusResponse.json();
-      if (!statusResponse.ok) throw new Error(statusData.detail || "Não foi possível consultar o processamento.");
-      if (statusData.status === "succeeded" && statusData.output_url) { result = statusData; break; }
-      if (statusData.status === "failed") throw new Error(statusData.error?.message || "Não foi possível gerar a imagem.");
-      notice.textContent = "O FaceMagic AI está processando sua imagem… (" + (attempt + 1) + ")";
-    }
-    if (!result) throw new Error("O processamento ainda está em andamento. Tente consultar novamente em instantes.");
-    const resultBox = document.getElementById("imageSwapResult");
-    const resultImage = document.getElementById("imageSwapOutput");
-    const resultLink = document.getElementById("imageSwapDownload");
-    if (resultImage && resultBox && resultLink) {
-      resultImage.src = result.output_url;
-      resultLink.href = result.output_url;
-      resultBox.hidden = false;
-    }
-    notice.textContent = "Transformação concluída. Custo desta geração: US$ " + Number(result.charged_usd || 0).toFixed(4) + ".";
-  } catch (error) {
-    notice.textContent = error.message || "Não foi possível concluir a troca facial.";
-  } finally { updateButton(); }
+createButton.addEventListener("click", () => {
+  notice.textContent = "O motor NVIDIA Maxine configurado nesta plataforma processa vídeos MP4 para corrigir a direção do olhar. Ele não faz troca de identidade facial em imagens. Para testar a NVIDIA, use a seção de vídeo MP4.";
 });
+
 window.addEventListener("beforeunload", () => objectUrls.forEach(URL.revokeObjectURL.bind(URL)));
 
 /* Galeria de fotografias reais de ambientes e paisagens, sem pessoas como assunto.
