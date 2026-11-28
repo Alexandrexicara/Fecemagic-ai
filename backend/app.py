@@ -398,6 +398,61 @@ def create_sumup_checkout(user=Depends(current_user)):
         raise HTTPException(status_code=503, detail="Não foi possível iniciar o pagamento.")
 
 
+@app.post("/api/payments/sumup/pix/create")
+def create_sumup_pix(user=Depends(current_user)):
+    amount = payment_amount()
+    token, merchant = sumup_credentials()
+    merchant = merchant or resolve_sumup_merchant(token)
+    if not amount or not token or not merchant:
+        raise HTTPException(status_code=503, detail="Pix pelo SumUp não está configurado.")
+    try:
+        with get_connection() as conn:
+            payment = conn.execute(
+                """INSERT INTO payment_requests (user_id, method, status)
+                   VALUES (%s, 'pix', 'pending') RETURNING id::text AS id""",
+                (user["id"],),
+            ).fetchone()
+        reference = "facemagic-pix-" + payment["id"]
+        frontend = (os.getenv("FRONTEND_URL") or "https://fecemagic-ai.netlify.app").rstrip("/")
+        checkout = sumup_request("POST", "/v0.1/checkouts", {
+            "checkout_reference": reference, "amount": amount, "currency": "BRL",
+            "merchant_code": merchant, "description": "FaceMagic AI - acesso via Pix",
+            "redirect_url": frontend + "/?payment=pix-return",
+            "return_url": (os.getenv("PUBLIC_API_URL") or "https://fecemagic-ai.onrender.com").rstrip("/") + "/api/payments/sumup/webhook",
+        })
+        checkout_id = checkout.get("id")
+        if not checkout_id:
+            raise HTTPException(status_code=502, detail="SumUp não retornou o identificador do checkout Pix.")
+        processed = sumup_request("POST", "/v0.1/checkouts/" + checkout_id, {"payment_type": "pix"})
+        artifacts = ((processed.get("pix") or {}).get("artefacts") or
+                     (processed.get("qr_code_pix") or {}).get("artefacts") or [])
+        code = next((item.get("content") for item in artifacts if item.get("name") == "code" and item.get("content")), None)
+        barcode = next((item.get("location") for item in artifacts if item.get("name") == "barcode" and item.get("location")), None)
+        if not code:
+            code_item = next((item for item in artifacts if item.get("name") == "code" and item.get("location")), None)
+            if code_item and code_item["location"].startswith("https://api.sumup.com/"):
+                req = urllib.request.Request(code_item["location"], headers={"Authorization": "Bearer " + token, "Accept": "text/plain"})
+                try:
+                    with urllib.request.urlopen(req, timeout=20) as response:
+                        code = response.read().decode("utf-8").strip()
+                except Exception:
+                    logger.exception("Falha ao obter código Pix do artefato SumUp")
+        if not code:
+            raise HTTPException(status_code=502, detail="SumUp não retornou o código Pix. Tente novamente.")
+        with get_connection() as conn:
+            conn.execute("UPDATE payment_requests SET provider_reference=%s, updated_at=now() WHERE id=%s",
+                         (checkout_id, payment["id"]))
+            conn.execute("UPDATE users SET payment_status='pending', payment_method='pix', updated_at=now() WHERE id=%s",
+                         (user["id"],))
+        return {"ok": True, "checkout_id": checkout_id, "pix_code": code, "barcode_url": barcode,
+                "status": processed.get("status", "PENDING"), "amount": amount}
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Falha ao criar checkout Pix SumUp")
+        raise HTTPException(status_code=503, detail="Não foi possível gerar o Pix pelo SumUp.")
+
+
 @app.post("/api/payments/sumup/webhook")
 async def sumup_webhook(payload: dict):
     checkout_id = str(payload.get("id") or payload.get("checkout_id") or "").strip()
@@ -461,6 +516,7 @@ def payment_config():
         "sumup_amount_configured": bool(amount),
         "sumup_api_verified": bool(api_check["ok"]),
         "sumup_payment_methods": api_check["methods"],
+        "sumup_pix_ready": bool(token and merchant and amount and api_check["ok"] and ("pix" in api_check["methods"] or "qr_code_pix" in api_check["methods"])),
         "sumup_ready": bool(token and merchant and amount and api_check["ok"]),
     }
 
