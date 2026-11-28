@@ -83,23 +83,23 @@
 
     <section id="accessGate" class="access-gate"><h2>Acesso à plataforma FaceMagic AI</h2><p class="gate-price">R$ 4.000,00 <span>— pagamento único</span></p><p>Cadastre-se e escolha Pix ou cartão para concluir a compra. O acesso completo será liberado após a confirmação do pagamento.</p><button id="gateRegister" class="account-button" type="button">Cadastrar agora</button></section><div id="platformContent" hidden>
     <section class="workspace" id="criar">
-      <div class="section-heading"><div><span class="eyebrow">ESTÚDIO FACE MAGIC</span><h2>Troca de rosto em imagem</h2></div><span class="pill">2 imagens necessárias</span></div>
+      <div class="section-heading"><div><span class="eyebrow">ESTÚDIO FACE MAGIC</span><h2>Imagens de referência (prévia)</h2></div><span class="pill">Prévia visual · processamento não disponível</span></div>
       <div class="upload-grid">
         <label class="upload-card" for="sourceImage">
           <input id="sourceImage" type="file" accept="image/jpeg,image/png,image/webp">
-          <span class="upload-icon">＋</span><strong>1. Foto do rosto</strong><span class="muted">Escolha uma foto nítida do rosto que você tem autorização para usar.</span>
+          <span class="upload-icon">＋</span><strong>1. Foto do rosto</strong><span class="muted">Prévia local da foto. O NVIDIA Eye Contact não processa imagens nem troca identidade facial.</span>
           <img class="preview" id="sourcePreview" alt="Prévia da sua foto">
           <span class="choose-button">Selecionar foto</span>
         </label>
         <label class="upload-card" for="targetImage">
           <input id="targetImage" type="file" accept="image/jpeg,image/png,image/webp">
-          <span class="upload-icon">✧</span><strong>2. Imagem de destino</strong><span class="muted">Escolha a imagem na qual o rosto será aplicado. Use apenas imagens autorizadas.</span>
+          <span class="upload-icon">✧</span><strong>2. Imagem de destino</strong><span class="muted">Prévia local do arquivo de destino. O motor NVIDIA atualmente conectado não aplica rostos em imagens.</span>
           <img class="preview" id="targetPreview" alt="Prévia da imagem de destino">
           <span class="choose-button">Selecionar referência</span>
         </label>
       </div>
       <div id="imageSwapResult" class="nvidia-result" hidden>
-        <h3>Imagem transformada</h3>
+        <h3>Resultado de imagem</h3>
         <img id="imageSwapOutput" alt="Resultado da troca facial" class="video-preview">
         <a id="imageSwapDownload" class="account-button" href="#" target="_blank" rel="noopener">Abrir / baixar resultado</a>
       </div>
@@ -116,7 +116,7 @@
             <p id="recordedVideoStatus" class="video-status" role="status">A NVIDIA aceita MP4 H.264 de até 100 MiB por arquivo.</p>
             <button id="processRecordedVideo" class="account-button" type="button">Corrigir direção do olhar com NVIDIA</button>
             <video id="nvidiaEyeContactResult" class="video-preview" controls playsinline hidden></video>
-            <a id="nvidiaEyeContactDownload" class="account-button" href="#" target="_blank" rel="noopener" hidden>Baixar vídeo transformado</a>
+            <a id="nvidiaEyeContactDownload" class="account-button" href="#" target="_blank" rel="noopener" hidden>Baixar vídeo corrigido</a>
           </div>
           <div class="video-mode-card">
             <h4>2. Câmera ao vivo (prévia)</h4>
@@ -152,7 +152,7 @@
       </section>
       <div class="action-row">
         <label class="consent"><input id="consent" type="checkbox"> Confirmo que tenho autorização para usar as imagens e que não vou apresentar o resultado como registro autêntico de outra pessoa.</label>
-        <button id="createButton" class="create-button" disabled>Trocar rosto com IA <span>✦</span></button>
+        <button id="createButton" class="create-button" disabled>Motor de imagem indisponível nesta integração <span>✦</span></button>
       </div>
       <div id="notice" class="notice" role="status" aria-live="polite">Selecione as duas imagens e confirme a autorização para validar os arquivos.</div>
     </section>
