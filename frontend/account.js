@@ -121,11 +121,61 @@
     finally { button.disabled = false; }
   });
   pixButton.addEventListener("click", async () => {
+    const originalLabel = pixButton.textContent;
+    pixButton.disabled = true;
+    pixButton.textContent = "Carregando chave Pix…";
     try {
+      const config = await request("/api/payments/config");
+      if (!config.pix_key) throw new Error("A chave Pix ainda não está configurada no servidor.");
       const proof = document.getElementById("pixProofReference").value.trim();
       const result = await request("/api/payments/select", {method:"POST", body:JSON.stringify({method:"pix", proof_reference:proof || null})});
-      setStatus(result.message || "Pix selecionado. Envie o comprovante ao responsável para confirmação.");
-    } catch (error) { setStatus(error.message, true); }
+      let output = document.getElementById("manualPixInstructions");
+      if (!output) {
+        output = document.createElement("div");
+        output.id = "manualPixInstructions";
+        output.className = "notice";
+        payPanel.appendChild(output);
+      }
+      output.replaceChildren();
+      const heading = document.createElement("strong");
+      heading.textContent = "Pague por Pix";
+      const amount = document.createElement("p");
+      amount.textContent = "Valor: " + Number(config.amount || 4000).toLocaleString("pt-BR", {style:"currency",currency:"BRL"});
+      const instruction = document.createElement("p");
+      instruction.textContent = "Copie a chave Pix abaixo, faça o pagamento no aplicativo do seu banco e depois envie o comprovante usando o campo acima.";
+      const key = document.createElement("textarea");
+      key.readOnly = true;
+      key.value = config.pix_key;
+      key.rows = 2;
+      key.setAttribute("aria-label", "Chave Pix para pagamento");
+      key.style.width = "100%";
+      const copy = document.createElement("button");
+      copy.type = "button";
+      copy.className = "account-button secondary";
+      copy.textContent = "Copiar chave Pix";
+      copy.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(config.pix_key);
+          copy.textContent = "Chave Pix copiada!";
+        } catch (_) {
+          key.focus();
+          key.select();
+          document.execCommand("copy");
+          copy.textContent = "Chave Pix copiada!";
+        }
+      });
+      const statusLine = document.createElement("p");
+      statusLine.textContent = result.message || "Pix selecionado. Envie o comprovante para confirmação manual.";
+      output.append(heading, amount, instruction, key, copy, statusLine);
+      output.hidden = false;
+      setStatus("Chave Pix exibida. Copie, pague e envie o comprovante para liberar o acesso.");
+      output.scrollIntoView({behavior:"smooth",block:"nearest"});
+    } catch (error) {
+      setStatus(error.message, true);
+    } finally {
+      pixButton.disabled = false;
+      pixButton.textContent = originalLabel;
+    }
   });
   sumupButton.addEventListener("click", async () => {
     try {
