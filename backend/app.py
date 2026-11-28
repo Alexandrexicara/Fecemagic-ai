@@ -148,9 +148,10 @@ def health():
         "registration_enabled": database_ready and auth_ready,
         "approval_required": True,
         "payment_methods": ["pix", "sumup_card"],
-        "face_swap_engine": "fazeswap_api_configured" if os.getenv("FAZESWAP_API_KEY", "").strip() else ("ready" if engine_status.configured else "not_configured"),
-        "fazeswap_api_configured": bool(os.getenv("FAZESWAP_API_KEY", "").strip()),
+        "face_swap_engine": "nvidia_eye_contact_only" if os.getenv("NVIDIA_API_KEY", "").strip() else "nvidia_not_configured",
         "nvidia_api_configured": bool(os.getenv("NVIDIA_API_KEY", "").strip()),
+        "identity_face_swap": False,
+        "live_identity_swap": False,
     }
 
 
@@ -162,14 +163,14 @@ def capabilities():
     return {
         "image_upload": True,
         "image_validation": True,
-        "image_face_swap": bool(os.getenv("FAZESWAP_API_KEY", "").strip()) or engine_status.configured,
+        "image_face_swap": False,
         "recorded_video_upload": True,
-        "video_processing": bool(os.getenv("FAZESWAP_API_KEY", "").strip()),
+        "video_processing": bool(os.getenv("NVIDIA_API_KEY", "").strip()),
+        "video_processing_mode": "nvidia_maxine_eye_contact_mp4",
         "in_platform_calls": True,
         "call_signaling": "websocket_ephemeral_single_instance",
         "live_camera_preview": True,
-        "live_face_swap": bool(os.getenv("FAZESWAP_API_KEY", "").strip()),
-        "fazeswap_api_configured": bool(os.getenv("FAZESWAP_API_KEY", "").strip()),
+        "live_face_swap": False,
         "virtual_camera": False,
         "accounts": database and auth_ready,
         "database": database,
@@ -713,9 +714,8 @@ async def call_signaling(websocket: WebSocket, room_id: str):
                 pass
 
 
-# Integração FazeSwap: a chave da API permanece exclusivamente no backend.
-from fazeswap import create_fazeswap_router
-app.include_router(create_fazeswap_router(current_user, require_approved))
+# Face swap de identidade e troca facial ao vivo não são oferecidos pelo NVIDIA Eye Contact.
+# A integração NVIDIA abaixo processa somente MP4 para correção da direção do olhar.
 
 
 # NVIDIA Maxine Eye Contact (NVCF): processamento MP4 de direção do olhar.
