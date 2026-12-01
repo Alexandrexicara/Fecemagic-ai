@@ -1,10 +1,14 @@
 import Foundation
 
 enum Secrets {
-    // Configure AMIGO_API_KEY in the Xcode target's Info.plist/build settings.
-    // Do not commit the actual key into this repository.
+    // Revyl injects launch configuration values into the app process environment.
+    // Xcode/Codemagic builds may instead provide the value through Info.plist.
+    // Never log or commit the actual key.
     static var amigoAPIKey: String {
-        (Bundle.main.object(forInfoDictionaryKey: "AMIGO_API_KEY") as? String)?
-            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let environmentValue = ProcessInfo.processInfo.environment["AMIGO_API_KEY"]
+        let infoPlistValue = Bundle.main.object(forInfoDictionaryKey: "AMIGO_API_KEY") as? String
+
+        return (environmentValue ?? infoPlistValue ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
