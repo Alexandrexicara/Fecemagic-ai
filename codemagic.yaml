@@ -4,6 +4,8 @@ workflows:
     max_build_duration: 60
     instance_type: mac_mini_m2
     environment:
+      groups:
+        - amigo_credentials
       xcode: latest
       vars:
         PROJECT: "ios/FaceMagicAI/FaceMagicAI.xcodeproj"
@@ -21,7 +23,8 @@ workflows:
       - name: Build FaceMagic AI for iOS Simulator
         script: |
           if [ -z "${AMIGO_API_KEY:-}" ]; then
-            echo "WARNING: AMIGO_API_KEY is not configured in Codemagic. The app can compile, but Amigo SDK initialization will need this secret at runtime."
+            echo "ERROR: AMIGO_API_KEY is not configured in Codemagic."
+            exit 1
           fi
           xcodebuild \
             -project "$PROJECT" \
