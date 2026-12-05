@@ -26,6 +26,13 @@ workflows:
             echo "ERROR: AMIGO_API_KEY is not configured in Codemagic."
             exit 1
           fi
+          APP_SOURCE_PLIST="ios/FaceMagicAI/FaceMagicAI/Info.plist"
+          if [ ! -f "$APP_SOURCE_PLIST" ]; then
+            echo "ERROR: source Info.plist was not found."
+            exit 1
+          fi
+          plutil -remove AMIGO_API_KEY "$APP_SOURCE_PLIST" 2>/dev/null || true
+          plutil -insert AMIGO_API_KEY -string "$AMIGO_API_KEY" "$APP_SOURCE_PLIST"
           xcodebuild \
             -project "$PROJECT" \
             -scheme "$SCHEME" \
