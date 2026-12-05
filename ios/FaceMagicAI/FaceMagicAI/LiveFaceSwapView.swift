@@ -4,7 +4,7 @@ import AmigoFaceSwapSDK
 
 struct LiveFaceSwapView: View {
     @State private var latent: FaceLatent?
-    @State private var sourceImage: UIImage? = nil
+    @State private var sourceImage: UIImage? = UIImage(named: "DefaultSourceFace")
     @State private var sourcePickerItem: PhotosPickerItem?
     @State private var isEnrolling = false
     @State private var errorMessage: String?
