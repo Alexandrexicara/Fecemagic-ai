@@ -3,8 +3,10 @@
 <plist version="1.0">
 <dict>
   <key>NSCameraUsageDescription</key>
-  <string>A câmera é usada para aplicar a troca de rosto em tempo real.</string>
+  <string>A câmera é usada para a prévia ao vivo, gravação e recursos de troca facial.</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>O microfone é usado para gravar o áudio dos seus vídeos e chamadas.</string>
   <key>NSPhotoLibraryUsageDescription</key>
-  <string>Você escolhe uma foto para usar como rosto de origem ou imagem de destino.</string>
+  <string>Você escolhe fotos e vídeos para usar no FaceMagic AI.</string>
 </dict>
 </plist>
