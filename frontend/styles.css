@@ -261,3 +261,5 @@ body{background:#e9edf1;color:#202936}
 
 /* Controle mostrar/ocultar senha nos formulários de acesso */
 
+
+.password-visibility-toggle{font-family:Arial,sans-serif;font-size:21px;line-height:1;color:#ffffff;min-width:34px;min-height:34px}
