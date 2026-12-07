@@ -1,6 +1,6 @@
 workflows:
   ios-simulator:
-    name: FaceMagic AI - iOS Simulator
+    name: FaceMagic AI - Amigo iOS
     max_build_duration: 60
     instance_type: mac_mini_m2
     environment:
@@ -13,26 +13,29 @@ workflows:
     scripts:
       - name: Check Xcode project and scheme
         script: |
+          set -e
           xcodebuild -version
           xcodebuild -list -project "$PROJECT"
-      - name: Resolve Swift package dependencies
+      - name: Resolve Amigo SDK package
         script: |
+          set -e
           xcodebuild -resolvePackageDependencies \
             -project "$PROJECT" \
             -scheme "$SCHEME"
-      - name: Build FaceMagic AI for iOS Simulator
+      - name: Validate Amigo key and prepare app configuration
         script: |
+          set -e
           if [ -z "${AMIGO_API_KEY:-}" ]; then
-            echo "ERROR: AMIGO_API_KEY is not configured in Codemagic."
+            echo "ERROR: AMIGO_API_KEY is missing. Add it to the amigo_credentials group or the Codemagic app environment."
             exit 1
           fi
           APP_SOURCE_PLIST="ios/FaceMagicAI/FaceMagicAI/Info.plist"
-          if [ ! -f "$APP_SOURCE_PLIST" ]; then
-            echo "ERROR: source Info.plist was not found."
-            exit 1
-          fi
+          test -f "$APP_SOURCE_PLIST"
           plutil -remove AMIGO_API_KEY "$APP_SOURCE_PLIST" 2>/dev/null || true
           plutil -insert AMIGO_API_KEY -string "$AMIGO_API_KEY" "$APP_SOURCE_PLIST"
+      - name: Build for iOS Simulator
+        script: |
+          set -e
           xcodebuild \
             -project "$PROJECT" \
             -scheme "$SCHEME" \
@@ -40,22 +43,41 @@ workflows:
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$CM_BUILD_DIR/build" \
             CODE_SIGNING_ALLOWED=NO \
-            AMIGO_API_KEY="${AMIGO_API_KEY:-}" \
+            AMIGO_API_KEY="$AMIGO_API_KEY" \
             INFOPLIST_KEY_AMIGO_API_KEY="$AMIGO_API_KEY" \
             build
-      - name: Verify Amigo API key is embedded in the app
+      - name: Build for physical iPhone architecture
         script: |
-          APP_INFO_PLIST="$CM_BUILD_DIR/build/Build/Products/Debug-iphonesimulator/FaceMagicAI.app/Info.plist"
-          if [ ! -f "$APP_INFO_PLIST" ]; then
-            echo "ERROR: built app Info.plist was not found."
-            exit 1
-          fi
-          EMBEDDED_KEY="$(plutil -extract AMIGO_API_KEY raw -o - "$APP_INFO_PLIST" 2>/dev/null || true)"
-          if [ -z "$EMBEDDED_KEY" ]; then
-            echo "ERROR: AMIGO_API_KEY was not embedded in the built app Info.plist."
-            exit 1
-          fi
-          echo "OK: AMIGO_API_KEY is embedded in the built app Info.plist."
+          set -e
+          xcodebuild \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration Debug \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$CM_BUILD_DIR/build" \
+            CODE_SIGNING_ALLOWED=NO \
+            AMIGO_API_KEY="$AMIGO_API_KEY" \
+            INFOPLIST_KEY_AMIGO_API_KEY="$AMIGO_API_KEY" \
+            build
+      - name: Verify Amigo key in both app builds
+        script: |
+          set -e
+          for APP_INFO_PLIST in \
+            "$CM_BUILD_DIR/build/Build/Products/Debug-iphonesimulator/FaceMagicAI.app/Info.plist" \
+            "$CM_BUILD_DIR/build/Build/Products/Debug-iphoneos/FaceMagicAI.app/Info.plist"
+          do
+            if [ ! -f "$APP_INFO_PLIST" ]; then
+              echo "ERROR: expected app Info.plist missing: $APP_INFO_PLIST"
+              exit 1
+            fi
+            EMBEDDED_KEY="$(plutil -extract AMIGO_API_KEY raw -o - "$APP_INFO_PLIST" 2>/dev/null || true)"
+            if [ -z "$EMBEDDED_KEY" ]; then
+              echo "ERROR: AMIGO_API_KEY was not embedded in $APP_INFO_PLIST"
+              exit 1
+            fi
+          done
+          echo "OK: Amigo key embedded in simulator and iPhone builds."
     artifacts:
       - build/Build/Products/Debug-iphonesimulator/*.app
+      - build/Build/Products/Debug-iphoneos/*.app
       - build/Logs/Build/*.xcresult
