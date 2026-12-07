@@ -9,6 +9,34 @@
   const accessGate = document.getElementById("accessGate");
   const payPanel = document.getElementById("paymentOptions");
   const payInfo = document.getElementById("paymentInfo");
+  // Botão acessível para mostrar/ocultar senha nos formulários de cadastro e login.
+  [document.getElementById("loginPassword"), document.getElementById("registerPassword")].forEach(input => {
+    if (!input || input.dataset.visibilityToggle === "ready") return;
+    input.dataset.visibilityToggle = "ready";
+    const wrapper = document.createElement("div");
+    wrapper.className = "password-field";
+    input.parentNode.insertBefore(wrapper, input);
+    wrapper.appendChild(input);
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "password-visibility-toggle";
+    toggle.setAttribute("aria-label", "Mostrar senha");
+    toggle.setAttribute("aria-pressed", "false");
+    toggle.title = "Mostrar senha";
+    const eyeOpen = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+    const eyeClosed = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.3 3.3-.7"/></svg>';
+    toggle.innerHTML = eyeOpen;
+    toggle.addEventListener("click", () => {
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      toggle.innerHTML = show ? eyeClosed : eyeOpen;
+      toggle.setAttribute("aria-label", show ? "Ocultar senha" : "Mostrar senha");
+      toggle.setAttribute("aria-pressed", String(show));
+      toggle.title = show ? "Ocultar senha" : "Mostrar senha";
+      input.focus();
+    });
+    wrapper.appendChild(toggle);
+  });
   const pixButton = document.getElementById("payPix");
   const sumupButton = document.getElementById("paySumUp");
   function showForm(which) { loginForm.hidden = which !== "login"; registerForm.hidden = which !== "register"; }
