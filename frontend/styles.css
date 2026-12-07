@@ -257,3 +257,7 @@ body{background:#e9edf1;color:#202936}
 #liveSwapStatus,#fazeSwapBalanceStatus{min-height:20px}
 #processRecordedVideo,#prepareLiveSwap,#activateLiveSwap,#stopLiveSwap,#checkFazeSwapBalance{margin-top:8px}
 .video-mode-card .account-button{max-width:100%}
+
+
+/* Controle mostrar/ocultar senha nos formulários de acesso */
+
