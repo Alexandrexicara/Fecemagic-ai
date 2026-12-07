@@ -1,53 +1,83 @@
 import SwiftUI
+import WebKit
+import UIKit
 
 struct HomeView: View {
     var body: some View {
         NavigationStack {
-            VStack(spacing: 18) {
-                Image(systemName: "face.smiling.inverse")
-                    .font(.system(size: 54))
-                    .foregroundStyle(.purple)
-                    .padding(.top, 24)
+            FaceMagicWebView(url: URL(string: "https://fecemagic-ai.netlify.app")!)
+                .navigationTitle("FaceMagic AI")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItemGroup(placement: .topBarTrailing) {
+                        NavigationLink {
+                            FaceSwapView()
+                        } label: {
+                            Image(systemName: "person.crop.square")
+                        }
+                        .accessibilityLabel("Troca de rosto em foto")
 
-                Text("FaceMagic AI")
-                    .font(.largeTitle.bold())
-
-                Text("Use somente fotos e rostos que você tem autorização para utilizar.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 24)
-
-                NavigationLink {
-                    FaceSwapView()
-                } label: {
-                    Label("Trocar rosto em foto", systemImage: "photo")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(.blue)
-                        .foregroundStyle(.white)
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        NavigationLink {
+                            LiveFaceSwapView()
+                        } label: {
+                            Image(systemName: "video.badge.waveform")
+                        }
+                        .accessibilityLabel("Troca de rosto ao vivo")
+                    }
                 }
-                .padding(.horizontal, 24)
+        }
+    }
+}
 
-                NavigationLink {
-                    LiveFaceSwapView()
-                } label: {
-                    Label("Troca de rosto ao vivo", systemImage: "video.fill")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(.green)
-                        .foregroundStyle(.white)
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                }
-                .padding(.horizontal, 24)
+private struct FaceMagicWebView: UIViewRepresentable {
+    let url: URL
 
-                Spacer()
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
+    func makeUIView(context: Context) -> WKWebView {
+        let configuration = WKWebViewConfiguration()
+        configuration.allowsInlineMediaPlayback = true
+        configuration.mediaTypesRequiringUserActionForPlayback = []
+
+        let webView = WKWebView(frame: .zero, configuration: configuration)
+        webView.uiDelegate = context.coordinator
+        webView.navigationDelegate = context.coordinator
+        webView.allowsBackForwardNavigationGestures = true
+        webView.scrollView.contentInsetAdjustmentBehavior = .never
+        webView.load(URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30))
+        return webView
+    }
+
+    func updateUIView(_ webView: WKWebView, context: Context) {}
+
+    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
+        // The website is HTTPS. iOS still asks the app for camera/microphone permission.
+        // The app-level usage descriptions are supplied in Info.plist.
+        func webView(
+            _ webView: WKWebView,
+            requestMediaCapturePermissionFor origin: WKSecurityOrigin,
+            initiatedByFrame frame: WKFrameInfo,
+            type: WKMediaCaptureType,
+            decisionHandler: @escaping (WKPermissionDecision) -> Void
+        ) {
+            decisionHandler(.grant)
+        }
+
+        // Open links that request a new window in the normal system browser.
+        func webView(
+            _ webView: WKWebView,
+            createWebViewWith configuration: WKWebViewConfiguration,
+            for navigationAction: WKNavigationAction,
+            windowFeatures: WKWindowFeatures
+        ) -> WKWebView? {
+            guard navigationAction.targetFrame == nil,
+                  let destination = navigationAction.request.url else {
+                return nil
             }
-            .navigationTitle("FaceMagic AI")
-            .navigationBarTitleDisplayMode(.inline)
+            UIApplication.shared.open(destination)
+            return nil
         }
     }
 }
