@@ -257,3 +257,12 @@ body{background:#e9edf1;color:#202936}
 #liveSwapStatus,#fazeSwapBalanceStatus{min-height:20px}
 #processRecordedVideo,#prepareLiveSwap,#activateLiveSwap,#stopLiveSwap,#checkFazeSwapBalance{margin-top:8px}
 .video-mode-card .account-button{max-width:100%}
+
+
+/* Controle mostrar/ocultar senha nos formulários de acesso */
+.account-form .password-field{position:relative;width:100%;display:flex;align-items:center}
+.account-form .password-field input{width:100%;padding-right:48px}
+.password-visibility-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:34px;height:34px;display:grid;place-items:center;padding:6px;border:0;border-radius:8px;background:transparent;color:#526273;cursor:pointer}
+.password-visibility-toggle:hover{background:#00c85318;color:#087a3b}
+.password-visibility-toggle:focus-visible{outline:2px solid #00a844;outline-offset:2px}
+.password-visibility-toggle svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
